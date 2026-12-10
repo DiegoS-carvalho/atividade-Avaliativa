@@ -9,6 +9,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestControllerAdvice
@@ -23,18 +24,22 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, String>> tratarValidacao(
+    public ResponseEntity<Map<String, Object>> tratarValidacao(
             MethodArgumentNotValidException erro) {
 
-        String mensagem = erro.getBindingResult()
-                .getFieldErrors()
-                .stream()
-                .map(e -> e.getDefaultMessage())
-                .findFirst()
-                .orElse("Dados inválidos");
+        Map<String, String> campos = new LinkedHashMap<>();
+
+        erro.getBindingResult().getFieldErrors()
+                .forEach(e -> campos.put(
+                        e.getField(),
+                        e.getDefaultMessage()
+                ));
 
         return ResponseEntity.badRequest()
-                .body(Map.of("erro", mensagem));
+                .body(Map.of(
+                        "erro", "Erro de validação",
+                        "campos", campos
+                ));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
